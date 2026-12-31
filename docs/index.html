@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morphyon</title>
+<meta name="description" content="A proxy that records how a cloud model works through a task, so that a local model can follow the same path.">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Encode+Sans+Expanded:wght@500;600&family=Encode+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the logo is the architecture diagram. Cyan is the tool, amber is Morphyon, violet is the model,
+   and those three colors keep that meaning on the whole page. */
+:root {
+  color-scheme: dark;
+  --ground: #040716;
+  --surface: #0a1026;
+  --line: #1d2648;
+  --ink: #e8ecff;
+  --soft: #a3aed2;
+  --in: #4cc4ff;
+  --core: #ffb95e;
+  --out: #b08cff;
+  --display: "Encode Sans Expanded", "Segoe UI", system-ui, sans-serif;
+  --body: "Encode Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html[lang="en"] [lang="pl"], html[lang="pl"] [lang="en"] { display: none; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.6 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: 20px; }
+h1, h2, h3, p, ol, ul, dl, dd, figure, pre { margin: 0; padding: 0; }
+h1, h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 1.1rem + 2.4vw, 2.7rem); line-height: 1.18; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.7rem); line-height: 1.25; }
+h3 { font-size: 1rem; font-weight: 600; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--in); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--in); outline-offset: 3px; border-radius: 3px; }
+code { font: 0.9em var(--mono); overflow-wrap: anywhere; }
+.soft { color: var(--soft); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 22px; }
+.top div { display: flex; align-items: center; gap: 20px; }
+button { padding: 7px 14px; border: 1px solid #5f6b9c; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+button:hover { border-color: var(--in); color: var(--in); }
+
+.flow { position: relative; max-width: 900px; margin: 0 auto 8px; padding-bottom: 34px; }
+.flow img { width: 100%; }
+.flow > span { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; font-size: clamp(0.82rem, 0.7rem + 0.5vw, 1rem); font-weight: 600; }
+.flow .tool { left: 22%; color: var(--in); }
+.flow .self { left: 61%; color: var(--core); }
+.flow .model { left: 85%; color: var(--out); }
+
+.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px 56px; align-items: start; padding-block: 28px 72px; }
+.intro div { display: grid; gap: 16px; }
+.state { padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15.5px; }
+
+main > section { padding-block: 64px; border-top: 1px solid var(--line); }
+.lead { max-width: 65ch; margin-top: 12px; color: var(--soft); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 48px; margin-top: 32px; align-items: start; }
+.two > * { min-width: 0; }
+
+.session { list-style: none; margin-top: 14px; }
+.session li { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.session small { display: block; font-size: 14.5px; color: var(--core); }
+.session .dropped p { color: var(--soft); text-decoration: line-through; text-decoration-color: #5f6b9c; }
+.session .dropped small { color: var(--soft); }
+pre { overflow-x: auto; margin-top: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 14.5px/1.75 var(--mono); }
+pre b { font-weight: 600; color: var(--core); }
+
+.kept { list-style: none; margin-top: 12px; }
+.kept li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+.shot { margin-top: 32px; }
+.shot img { width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+.shot figcaption { margin-top: 10px; font-size: 15px; color: var(--soft); }
+
+.stages { list-style: none; margin-top: 28px; }
+.stages li { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 24px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.stages strong { color: var(--soft); font-weight: 600; }
+.stages .done strong { color: var(--core); }
+
+.run { margin-top: 28px; padding-left: 1.3em; display: grid; gap: 18px; }
+.run li { min-width: 0; padding-left: 6px; }
+.run pre { margin-top: 8px; padding: 14px 18px; }
+footer { padding-block: 32px 48px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+
+@media (max-width: 760px) {
+  .intro, .two { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding-block: 24px 48px; }
+  main > section { padding-block: 44px; }
+  .stages li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <img src="wordmark.webp" width="195" height="20" alt="Morphyon">
+    <div>
+      <a class="repo" href="#" hidden><span lang="en">Code on GitHub</span><span lang="pl">Kod na GitHubie</span></a>
+      <button type="button" id="language"><span lang="en">Polski</span><span lang="pl">English</span></button>
+    </div>
+  </div>
+
+  <div class="flow">
+    <img src="mark.webp" width="1075" height="440" alt="">
+    <span class="tool"><span lang="en">Your tool</span><span lang="pl">Twoje narzędzie</span></span>
+    <span class="self">Morphyon</span>
+    <span class="model">Model</span>
+  </div>
+
+  <div class="intro">
+    <h1>
+      <span lang="en">Record how a cloud model solves a task. Let a local model follow the same path.</span>
+      <span lang="pl">Zapisz, jak model w chmurze rozwiązuje zadanie. Niech lokalny model pójdzie tą samą drogą.</span>
+    </h1>
+    <div>
+      <p lang="en" class="soft">Morphyon is a proxy that sits between you and a model server of your choice. It passes every request through unchanged, watches how the model works, and builds a local database of its steps, with no code and no conversation text.</p>
+      <p lang="pl" class="soft">Morphyon to proxy między Tobą a serwerem modeli, który sam wskazujesz. Przepuszcza każde zapytanie bez zmian, obserwuje pracę modelu i buduje z niej lokalną bazę kroków, bez kodu i bez treści rozmów.</p>
+      <p lang="en" class="state">This is a work in progress. The proxy, the recording and the panel work today. Decision paths and the local model are the next stages.</p>
+      <p lang="pl" class="state">Projekt jest w trakcie budowy. Proxy, zapis i panel już działają. Ścieżki decyzji i lokalny model to kolejne etapy.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2><span lang="en">Keep the steps that mattered</span><span lang="pl">Zostają kroki, które miały znaczenie</span></h2>
+    <p class="lead" lang="en">A session is full of detours. A decision path starts from the confirmed result and goes backwards, keeping a step only if the next decision needed what it found. This is the planned format, shown on an invented session.</p>
+    <p class="lead" lang="pl">W sesji jest dużo ślepych uliczek. Ścieżka decyzji zaczyna się od potwierdzonego wyniku i idzie wstecz. Krok zostaje tylko wtedy, gdy jego wynik był potrzebny do następnej decyzji. To planowany format, pokazany na wymyślonej sesji.</p>
+    <div class="two">
+      <div>
+        <h3><span lang="en">What the cloud model did</span><span lang="pl">Co zrobił model w chmurze</span></h3>
+        <ol class="session">
+          <li><p><span lang="en">Read the log of the failed test</span><span lang="pl">Przeczytał log nieudanego testu</span></p><small><span lang="en">becomes step 1</span><span lang="pl">to krok 1</span></small></li>
+          <li class="dropped"><p><span lang="en">Searched the whole project for a class name</span><span lang="pl">Szukał nazwy klasy w całym projekcie</span></p><small><span lang="en">dropped, it found nothing</span><span lang="pl">odpada, nic nie znalazł</span></small></li>
+          <li><p><span lang="en">Read the library’s changelog</span><span lang="pl">Przeczytał listę zmian biblioteki</span></p><small><span lang="en">becomes step 2</span><span lang="pl">to krok 2</span></small></li>
+          <li class="dropped"><p><span lang="en">Edited the wrong file and undid it</span><span lang="pl">Poprawił zły plik i cofnął zmianę</span></p><small><span lang="en">dropped, it was a mistake</span><span lang="pl">odpada, to pomyłka</span></small></li>
+          <li><p><span lang="en">Renamed the setting in the configuration</span><span lang="pl">Zmienił nazwę ustawienia w konfiguracji</span></p><small><span lang="en">becomes the outcome of step 2</span><span lang="pl">to wynik kroku 2</span></small></li>
+          <li><p><span lang="en">Ran the failed test, then all of them</span><span lang="pl">Uruchomił nieudany test, potem wszystkie</span></p><small><span lang="en">becomes step 3</span><span lang="pl">to krok 3</span></small></li>
+        </ol>
+      </div>
+      <div>
+        <h3><span lang="en">What the local model will read</span><span lang="pl">Co przeczyta lokalny model</span></h3>
+<pre lang="en" tabindex="0" aria-label="Decision path"><b>GOAL</b>  tests pass again
+      after a library update
+<b>WHEN</b>  they passed before it
+      and fail now
+
+1  What exactly breaks?
+   <b>READ</b>    log of the first failed test
+   configuration error → 2
+2  Was a setting renamed?
+   <b>READ</b>    the library’s changelog
+   yes → <b>CHANGE</b> its name → 3
+3  Does the fix work?
+   <b>RUN</b>     that test, then all of them
+   no → 1 | yes → DONE
+
+<b>DONE</b>  all tests pass</pre>
+<pre lang="pl" tabindex="0" aria-label="Ścieżka decyzji"><b>CEL</b>     testy znów przechodzą
+        po aktualizacji biblioteki
+<b>GDY</b>     wcześniej działały,
+        a teraz nie przechodzą
+
+1  Co dokładnie się psuje?
+   <b>CZYTAJ</b>   log pierwszego nieudanego testu
+   błąd konfiguracji → 2
+2  Czy zmieniła się nazwa ustawienia?
+   <b>CZYTAJ</b>   listę zmian biblioteki
+   tak → <b>ZMIEŃ</b> nazwę → 3
+3  Czy poprawka działa?
+   <b>URUCHOM</b>  ten test, potem wszystkie
+   nie → 1 | tak → KONIEC
+
+<b>KONIEC</b>  wszystkie testy przechodzą</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span lang="en">What is stored, and what never is</span><span lang="pl">Co zapisujemy, a czego nigdy</span></h2>
+    <p class="lead" lang="en">Steps are described only with words from fixed lists in the source code. Whatever appears in a conversation, there is no field where it could end up in the database.</p>
+    <p class="lead" lang="pl">Kroki opisujemy wyłącznie słowami z zamkniętych list w kodzie programu. Cokolwiek pojawi się w rozmowie, nie ma pola, przez które mogłoby trafić do bazy.</p>
+    <div class="two">
+      <div>
+        <h3><span lang="en">In the database</span><span lang="pl">W bazie</span></h3>
+        <ul class="kept">
+          <li><span lang="en">The kind of action, such as “run, go test”</span><span lang="pl">Rodzaj działania, np. „URUCHOM go test”</span></li>
+          <li><span lang="en">Whether it succeeded or failed</span><span lang="pl">Czy się udało, czy był błąd</span></li>
+          <li><span lang="en">The model’s name and the time</span><span lang="pl">Nazwa modelu i czas</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3><span lang="en">Never written to disk</span><span lang="pl">Nigdy na dysku</span></h3>
+        <ul class="kept">
+          <li><span lang="en">Conversations and source code</span><span lang="pl">Treść rozmów i kod</span></li>
+          <li><span lang="en">File, folder and project names</span><span lang="pl">Nazwy plików, folderów i projektów</span></li>
+          <li><span lang="en">Access keys passing through the proxy</span><span lang="pl">Klucze dostępu przechodzące przez proxy</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span lang="en">See each session in the panel</span><span lang="pl">Każdą sesję widać w panelu</span></h2>
+    <p class="lead" lang="en">The panel lists recorded sessions, shows recent requests and holds the settings. It opens only on the computer that runs Morphyon, behind a login, in English or Polish.</p>
+    <p class="lead" lang="pl">Panel pokazuje zapisane sesje i ostatnie zapytania, są w nim też ustawienia. Otwiera się tylko na komputerze, na którym działa Morphyon, i wymaga zalogowania. Jest po polsku i po angielsku.</p>
+    <figure class="shot">
+      <img lang="en" src="panel-en.webp" width="2000" height="1280" loading="lazy" alt="The Morphyon panel: a list of sessions on the left and the numbered steps of the selected one on the right">
+      <img lang="pl" src="panel-pl.webp" width="2000" height="1280" loading="lazy" alt="Panel Morphyona: po lewej lista sesji, po prawej ponumerowane kroki wybranej sesji">
+      <figcaption><span lang="en">Example sessions, made up for this screenshot.</span><span lang="pl">Sesje przykładowe, wymyślone na potrzeby zrzutu.</span></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span lang="en">What works and what comes next</span><span lang="pl">Co działa, a co będzie dalej</span></h2>
+    <ul class="stages">
+      <li class="done"><strong><span lang="en">Works</span><span lang="pl">Działa</span></strong><p><span lang="en">Proxy, recording of Claude Code sessions, and the panel. Checked against a simulated server, where the proxy added about 5 ms to a 1 MB conversation. A trial with a real server is still ahead.</span><span lang="pl">Proxy, zapis sesji Claude Code i panel. Sprawdzone na udawanym serwerze, gdzie proxy dodało około 5 ms do rozmowy o wielkości 1 MB. Próba z prawdziwym serwerem dopiero przed nami.</span></p></li>
+      <li><strong><span lang="en">Next</span><span lang="pl">Następne</span></strong><p><span lang="en">Turning recorded sessions into decision paths, and joining paths that solve the same case.</span><span lang="pl">Zamiana zapisanych sesji w ścieżki decyzji i łączenie tych, które rozwiązują ten sam przypadek.</span></p></li>
+      <li><strong><span lang="en">Planned</span><span lang="pl">W planie</span></strong><p><span lang="en">A local stand-in: when the cloud stops answering, a local model takes over with the matching path as a hint.</span><span lang="pl">Model zapasowy: gdy chmura nie odpowiada, zastępuje ją lokalny model, który dostaje pasującą ścieżkę jako podpowiedź.</span></p></li>
+      <li><strong><span lang="en">Planned</span><span lang="pl">W planie</span></strong><p><span lang="en">A small comparison of the cloud model, the local model alone, and the local model with paths.</span><span lang="pl">Małe porównanie: model w chmurze, sam lokalny i lokalny ze ścieżkami.</span></p></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span lang="en">Run it</span><span lang="pl">Uruchom</span></h2>
+    <p class="lead" lang="en">You need Go 1.27 and the address of the model server your tool uses today: a provider’s API, a gateway or a server on your own computer.</p>
+    <p class="lead" lang="pl">Potrzebne są Go 1.27 i adres serwera modeli, którego Twoje narzędzie używa dzisiaj: API dostawcy, bramki albo serwera na Twoim komputerze.</p>
+    <ol class="run">
+      <li><span lang="en">In the project folder, start Morphyon.</span><span lang="pl">W folderze projektu uruchom Morphyona.</span>
+<pre tabindex="0">go run .</pre></li>
+      <li><span lang="en">Open <code>http://127.0.0.1:4101</code>, sign in as <code>admin</code> with the password <code>admin</code>, and enter the address of that server. You can change the password in the settings.</span><span lang="pl">Otwórz <code>http://127.0.0.1:4101</code>, zaloguj się jako <code>admin</code> z hasłem <code>admin</code> i wpisz adres tego serwera. Hasło zmienisz w ustawieniach.</span></li>
+      <li><span lang="en">Start Claude Code through Morphyon, for this session only (PowerShell).</span><span lang="pl">Uruchom Claude Code przez Morphyona, tylko na tę sesję (PowerShell).</span>
+<pre tabindex="0">claude --settings '{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:4100"}}'</pre></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><span lang="en">Morphyon is a portfolio project, written in Go with SQLite. Version 0.0.1-alpha.</span><span lang="pl">Morphyon to projekt do portfolio, napisany w Go, z bazą SQLite. Wersja 0.0.1-alpha.</span></p>
+</footer>
+
+<script>
+'use strict';
+const root = document.documentElement;
+root.lang = location.hash === '#pl' ? 'pl' : 'en';
+document.getElementById('language').addEventListener('click', () => {
+  root.lang = root.lang === 'en' ? 'pl' : 'en';
+  history.replaceState(null, '', root.lang === 'pl' ? '#pl' : location.pathname);
+});
+
+// On GitHub Pages the address already names the repository: owner.github.io/repository/
+const owner = location.hostname.match(/^([^.]+)\.github\.io$/)?.[1];
+if (owner) {
+  const repository = location.pathname.split('/')[1] || location.hostname;
+  for (const link of document.querySelectorAll('.repo')) {
+    link.href = `https://github.com/${owner}/${repository}`;
+    link.hidden = false;
+  }
+}
+</script>
+</body>
+</html>

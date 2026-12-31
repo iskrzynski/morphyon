@@ -1,0 +1,25 @@
+# Settings and the database with the administrator account stay on this computer.
+morpheon.json*
+morpheon.db*
+
+# Working plan with private notes.
+PLAN.md
+
+# Keys and environment variables.
+.env*
+*.pem
+*.key
+
+# Built program and working files.
+*.exe
+*.test
+*.out
+*.log
+.proba/
+
+# Editors, tools and the system.
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db

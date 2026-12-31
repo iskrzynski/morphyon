@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morphyon</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1><img src="mark.webp" width="98" height="40" alt=""><img src="wordmark.webp" width="196" height="20" alt="Morphyon"></h1>
+    <ol id="route" class="route" hidden aria-label="Droga zapytania">
+      <li>Użytkownik</li>
+      <li>Morphyon <code id="route-morpheon"></code></li>
+      <li>Serwer docelowy <code id="route-server"></code></li>
+    </ol>
+    <nav id="nav" aria-label="Widoki" hidden>
+      <a href="#przebiegi">Przebiegi</a>
+      <a href="#zapytania">Zapytania</a>
+      <a href="#ustawienia">Ustawienia</a>
+      <button type="button" id="logout">Wyloguj</button>
+    </nav>
+    <p id="offline" class="note bad" role="alert" hidden>Panel stracił połączenie z Morphyonem. Sprawdź, czy program działa.</p>
+  </header>
+
+  <form id="login" class="login" hidden>
+    <section>
+      <h2>Logowanie</h2>
+      <label for="login-name">Nazwa</label>
+      <input id="login-name" autocomplete="username" spellcheck="false" autocapitalize="none" required>
+      <label for="login-password">Hasło</label>
+      <input id="login-password" type="password" autocomplete="current-password" required>
+      <button type="submit" class="primary">Zaloguj</button>
+      <p id="login-note" class="note" role="alert"></p>
+    </section>
+  </form>
+
+  <main id="main" hidden>
+    <section id="view-przebiegi" hidden>
+      <h2>Przebiegi</h2>
+      <p class="aside">Co po kolei robił model w każdej sesji Claude Code i z jakim wynikiem. Z tego materiału powstaną ścieżki decyzji.</p>
+      <p id="runs-note" class="note" role="status"></p>
+      <p id="runs-empty" class="empty">Baza jest pusta. Przebieg pojawi się, gdy model w sesji prowadzonej przez Morphyona pierwszy raz użyje narzędzia.</p>
+      <div class="runs" id="runs" hidden>
+        <ul id="run-list" aria-label="Sesje"></ul>
+        <div class="run">
+          <h3 id="run-title"></h3>
+          <ol id="run-steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-zapytania" hidden>
+      <h2>Ostatnie zapytania</h2>
+      <p id="counts" class="aside"></p>
+      <p id="empty" class="empty">Przez Morphyona nic jeszcze nie przeszło. Wpisz w narzędziu adres Morphyona i wyślij zapytanie.</p>
+      <div class="scroll" id="requests" tabindex="0" role="region" aria-label="Ostatnie zapytania" hidden>
+        <table>
+          <thead>
+            <tr><th>Godzina</th><th>Zapytanie</th><th>Model</th><th>Wynik</th><th class="number">Czas</th><th>Baza</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <div id="view-ustawienia" hidden>
+    <form id="form" novalidate>
+      <section>
+        <h2>Język</h2>
+        <div class="field">
+          <div class="about">
+            <label for="language">Język panelu</label>
+            <p id="language-hint">Dotyczy panelu i komunikatów, które Morphyon wysyła do narzędzi.</p>
+          </div>
+          <div class="control">
+            <select id="language" aria-describedby="language-hint language-note">
+              <option value="pl" lang="pl">Polski</option>
+              <option value="en" lang="en">English</option>
+            </select>
+            <p id="language-note" class="note" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Połączenie</h2>
+
+        <div class="field">
+          <div class="about">
+            <label for="server">Serwer docelowy</label>
+            <p id="server-hint">Tu mają trafiać zapytania: API dostawcy, firmowa bramka albo serwer na tym komputerze. Wpisz adres, którego narzędzie używa dzisiaj, bez /v1 na końcu.</p>
+          </div>
+          <div class="control">
+            <div class="row">
+              <input id="server" type="url" placeholder="https://api.anthropic.com" spellcheck="false" autocomplete="off" aria-describedby="server-hint server-note">
+              <button type="button" data-check="server" data-source="server">Sprawdź</button>
+            </div>
+            <p id="server-note" class="note" role="status"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="about">
+            <label for="listen">Adres Morphyona</label>
+            <p id="listen-hint">127.0.0.1 przyjmuje zapytania tylko z tego komputera, a 0.0.0.0 z całej sieci.</p>
+          </div>
+          <div class="control">
+            <input id="listen" placeholder="127.0.0.1:4100" spellcheck="false" autocomplete="off" aria-describedby="listen-hint listen-note">
+            <p id="listen-note" class="note" role="status"></p>
+            <div class="row give">
+              <span>W narzędziach wpisz <code id="tool-address"></code></span>
+              <button type="button" id="copy">Kopiuj</button>
+            </div>
+            <p class="aside">W Claude Code to zmienna <code>ANTHROPIC_BASE_URL</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Zapis przebiegów</h2>
+
+        <div class="field">
+          <div class="about">
+            <label for="collect">Zapisuj przebiegi</label>
+            <p id="collect-hint">Do bazy trafia rodzaj działania i jego wynik, np. „URUCHOM go test, błąd”. Treści rozmów, kodu i nazw plików Morphyon nie zapisuje.</p>
+          </div>
+          <div class="control">
+            <input id="collect" type="checkbox" role="switch" aria-describedby="collect-hint">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="about">
+            <label for="source_models">Modele</label>
+            <p id="source_models-hint">Jedna nazwa w wierszu. Gwiazdka zastępuje dowolny tekst, np. claude-*. Puste pole oznacza wszystkie modele.</p>
+          </div>
+          <div class="control">
+            <textarea id="source_models" rows="3" spellcheck="false" aria-describedby="source_models-hint source_models-note"></textarea>
+            <p id="source_models-note" class="note" role="status"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="about">
+            <label for="excluded_projects">Wykluczone projekty</label>
+            <p id="excluded_projects-hint">Jeden folder w wierszu. Morphyon pomija każdą rozmowę, w której pojawia się ścieżka tego folderu.</p>
+          </div>
+          <div class="control">
+            <textarea id="excluded_projects" rows="3" spellcheck="false" aria-describedby="excluded_projects-hint excluded_projects-note"></textarea>
+            <p id="excluded_projects-note" class="note" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Lokalny model</h2>
+
+        <div class="field">
+          <div class="about">
+            <label for="local_url">Adres serwera modeli</label>
+            <p id="local_url-hint">Np. LM Studio. Morphyon zacznie go używać, gdy powstanie tryb zapasowy. Sprawdzenie pobiera tylko listę modeli.</p>
+          </div>
+          <div class="control">
+            <div class="row">
+              <input id="local_url" type="url" placeholder="http://127.0.0.1:1234" spellcheck="false" autocomplete="off" aria-describedby="local_url-hint local_url-note">
+              <button type="button" data-check="local" data-source="local_url">Sprawdź</button>
+            </div>
+            <p id="local_url-note" class="note" role="status"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="about">
+            <label for="local_model">Nazwa modelu</label>
+            <p id="local_model-hint">Po sprawdzeniu adresu można wybrać nazwę z listy.</p>
+          </div>
+          <div class="control">
+            <input id="local_model" list="models" spellcheck="false" autocomplete="off" aria-describedby="local_model-hint">
+            <datalist id="models"></datalist>
+          </div>
+        </div>
+      </section>
+
+      <div class="save">
+        <p id="save-note" class="note" role="status"></p>
+        <button type="button" id="undo" disabled>Cofnij zmiany</button>
+        <button type="submit" id="save" class="primary" disabled>Zapisz ustawienia</button>
+      </div>
+    </form>
+
+    <form id="password-form">
+      <section>
+        <h2>Hasło do panelu</h2>
+        <div class="field">
+          <div class="about">
+            <label for="password-current">Obecne hasło</label>
+          </div>
+          <div class="control">
+            <input id="password-current" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <div class="field">
+          <div class="about">
+            <label for="password-next">Nowe hasło</label>
+            <p id="password-hint">Co najmniej 8 znaków. Pozostałe przeglądarki zostaną wylogowane.</p>
+          </div>
+          <div class="control">
+            <div class="row">
+              <input id="password-next" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint password-note">
+              <button type="submit">Zmień hasło</button>
+            </div>
+            <p id="password-note" class="note" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </form>
+    </div>
+  </main>
+</body>
+</html>
